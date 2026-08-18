@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IT Open Day - Azure Photo Frame</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+        .hidden { display: none !important; }
+        .camera-container video { transform: scaleX(-1); }
+        .btn-gradient {
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-gradient:active { transform: scale(0.95); opacity: 0.9; }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 text-slate-900 min-h-screen">
+
+    <div id="app" class="max-w-md mx-auto min-h-screen flex flex-col p-6">
+        <!-- Заголовок -->
+        <header class="text-center mb-6 animate__animated animate__fadeInDown">
+            <h1 class="text-2xl font-black tracking-tight text-blue-900 uppercase">День відкритих дверей</h1>
+            <div class="flex items-center justify-center gap-2 mt-1">
+                <span class="h-px w-8 bg-blue-300"></span>
+                <p class="text-slate-600 font-medium text-xs italic uppercase tracking-widest">Майбутній Студент спеціальності F2</p>
+                <span class="h-px w-8 bg-blue-300"></span>
+            </div>
+        </header>
+
+        <!-- Основний контент -->
+        <main class="flex-grow flex flex-col items-center">
+            
+            <!-- ГОЛОВНИЙ ЕКРАН -->
+            <div id="view-home" class="view flex flex-col items-center justify-center space-y-8 w-full animate__animated animate__fadeIn">
+                <div class="relative w-64 h-64">
+                    <div class="absolute inset-0 bg-blue-500 rounded-full opacity-10 animate-ping"></div>
+                    <div class="relative bg-white p-4 rounded-3xl shadow-2xl rotate-3 flex items-center justify-center overflow-hidden border-4 border-white ml-2">
+                        <img id="home-logo" src="" alt="Логотип" class="w-full h-auto" style="margin-left: 20px;">
+                    </div>
+                </div>
+                <div class="text-center space-y-3">
+                    <h2 class="text-3xl font-extrabold text-slate-800 leading-tight">Стань частиною нашої <br><span class="text-blue-600">ІТ-родини!</span></h2>
+                    <p class="text-slate-500 px-4 text-sm">Зроби селфі та отримай брендоване фото для соціальних мереж</p>
+                </div>
+                <button id="btn-start" class="w-full py-5 btn-gradient text-white rounded-3xl font-bold text-xl shadow-xl flex items-center justify-center gap-3">
+                    Відкрити камеру
+                </button>
+            </div>
+
+            <!-- ЕКРАН КАМЕРИ -->
+            <div id="view-camera" class="view hidden w-full space-y-6 animate__animated animate__zoomIn">
+                <div class="relative aspect-square w-full bg-black rounded-[2.5rem] overflow-hidden shadow-2xl border-4 border-white camera-container">
+                    <video id="video" autoplay playsinline class="absolute inset-0 w-full h-full object-cover"></video>
+                    
+                    <!-- Прямокутна підказка для центрування -->
+                    <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                        <div class="w-[55%] h-[75%] border-2 border-dashed border-blue-400 rounded-2xl shadow-[0_0_0_1000px_rgba(0,0,0,0.4)]">
+                            <div class="absolute top-2 left-0 right-0 text-center text-[10px] text-blue-400 font-bold uppercase tracking-widest">Обличчя тут</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex gap-4">
+                    <button id="btn-cancel" class="flex-1 py-4 bg-white text-slate-700 rounded-2xl font-bold border border-slate-200 active:scale-95 transition-transform">Назад</button>
+                    <button id="btn-capture" class="flex-[2] py-4 btn-gradient text-white rounded-2xl font-bold text-lg shadow-lg active:scale-95 transition-transform">Зробити фото</button>
+                </div>
+            </div>
+
+            <!-- ЕКРАН РЕЗУЛЬТАТУ -->
+            <div id="view-result" class="view hidden w-full space-y-6 animate__animated animate__slideInUp">
+                <div id="processing-loader" class="aspect-square bg-white rounded-[3rem] flex flex-col items-center justify-center space-y-6 shadow-xl p-8">
+                    <div class="relative">
+                        <div class="w-16 h-16 border-4 border-blue-100 rounded-full"></div>
+                        <div class="absolute inset-0 w-16 h-16 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+                    </div>
+                    <p class="font-bold text-slate-600 text-center animate-pulse" id="loader-text">Створюємо фото...</p>
+                </div>
+
+                <div id="result-container" class="hidden space-y-6">
+                    <div class="relative w-full bg-white rounded-[2.5rem] p-3 shadow-2xl border-2 border-white">
+                        <img id="final-image" alt="Результат" class="w-full h-auto rounded-[2rem]">
+                    </div>
+                    
+                    <div class="flex gap-3">
+                        <button id="btn-download" class="flex-1 py-4 bg-green-600 text-white rounded-2xl font-bold flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-transform">Скачати</button>
+                        <button id="btn-retake" class="flex-1 py-4 bg-slate-800 text-white rounded-2xl font-bold flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-transform">Ще раз</button>
+                    </div>
+
+                    <div id="qr-section" class="glass-panel p-6 rounded-[2.5rem] shadow-xl flex flex-col items-center space-y-4 text-center border-t-4 border-blue-600">
+                        <div class="p-3 bg-white rounded-2xl shadow-inner">
+                            <img id="qr-code" src="" alt="QR-код" class="w-40 h-40">
+                        </div>
+                        <div>
+                            <p class="font-black text-slate-800 text-lg">Готово!</p>
+                            <p class="text-slate-500 text-sm">Відскануй QR, щоб зберегти фото на телефон</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+        <footer class="p-6 text-center text-slate-400 text-[10px] uppercase tracking-widest mt-auto">
+            © 2026 ВСП «ППФК НТУ «ХПІ» <br> Спеціальність "F2 Розробка ПЗ"
+        </footer>
+    </div>
+
+    <!-- Приховане полотно для обробки -->
+    <canvas id="merge-canvas" width="1200" height="1200" class="hidden"></canvas>
+
+    <script type="module">
+        const AZURE_CONFIG = {
+            baseUrl: "https://filesppc.blob.core.windows.net",
+            container: "photos",
+            sasToken: "sv=2025-11-05&ss=b&srt=sco&sp=rwdlaciytfx&se=2027-12-23T00:37:16Z&st=2026-04-22T15:22:16Z&spr=https&sig=sP7bkj4xHmyULfMRWiN4PTtd%2Bx%2BarBgZEUJQOcXewhc%3D",
+            assets: {
+                border: "https://filesppc.blob.core.windows.net/images/border.png",
+                logo: "https://filesppc.blob.core.windows.net/images/logo.png",
+                ppcLogo: "https://filesppc.blob.core.windows.net/images/PPC-Logo.png"
+            }
+        };
+
+        const borderUrl = `${AZURE_CONFIG.assets.border}?${AZURE_CONFIG.sasToken}`;
+        const logoUrl = `${AZURE_CONFIG.assets.logo}?${AZURE_CONFIG.sasToken}`;
+        const ppcLogoUrl = `${AZURE_CONFIG.assets.ppcLogo}?${AZURE_CONFIG.sasToken}`;
+
+        document.getElementById('home-logo').src = logoUrl;
+
+        const views = {
+            home: document.getElementById('view-home'),
+            camera: document.getElementById('view-camera'),
+            result: document.getElementById('view-result')
+        };
+        const video = document.getElementById('video');
+        const btnStart = document.getElementById('btn-start');
+        const btnCapture = document.getElementById('btn-capture');
+        const finalImage = document.getElementById('final-image');
+        const qrCode = document.getElementById('qr-code');
+        
+        let stream = null;
+
+        function showView(viewName) {
+            Object.keys(views).forEach(v => views[v].classList.add('hidden'));
+            views[viewName].classList.remove('hidden');
+        }
+
+        btnStart.onclick = async () => {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { facingMode: 'user', width: { ideal: 1080 }, height: { ideal: 1080 } }, 
+                    audio: false 
+                });
+                video.srcObject = stream;
+                showView('camera');
+            } catch (err) {
+                alert("Доступ до камери заборонено.");
+            }
+        };
+
+        document.getElementById('btn-cancel').onclick = () => {
+            if (stream) stream.getTracks().forEach(t => t.stop());
+            showView('home');
+        };
+
+        btnCapture.onclick = () => {
+            const size = Math.min(video.videoWidth, video.videoHeight);
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = 1000;
+            tempCanvas.height = 1000;
+            const tCtx = tempCanvas.getContext('2d');
+            const startX = (video.videoWidth - size) / 2;
+            const startY = (video.videoHeight - size) / 2;
+            
+            tCtx.translate(1000, 0);
+            tCtx.scale(-1, 1);
+            tCtx.drawImage(video, startX, startY, size, size, 0, 0, 1000, 1000);
+            
+            if (stream) stream.getTracks().forEach(t => t.stop());
+            processFinal(tempCanvas.toDataURL('image/png'));
+        };
+
+        function processFinal(userPhotoData) {
+            showView('result');
+            document.getElementById('processing-loader').classList.remove('hidden');
+            document.getElementById('result-container').classList.add('hidden');
+
+            const canvas = document.getElementById('merge-canvas');
+            const ctx = canvas.getContext('2d');
+            const borderImg = new Image();
+            const userImg = new Image();
+            const ppcLogoImg = new Image();
+
+            borderImg.crossOrigin = "anonymous";
+            userImg.crossOrigin = "anonymous";
+            ppcLogoImg.crossOrigin = "anonymous";
+
+            let loadedCount = 0;
+            const checkAllLoaded = () => {
+                loadedCount++;
+                if (loadedCount === 3) {
+                    drawCanvas();
+                }
+            };
+
+            const drawCanvas = () => {
+                const canvasW = 1200;
+                const canvasH = 1200;
+                ctx.clearRect(0, 0, canvasW, canvasH);
+                ctx.fillStyle = 'white';
+                ctx.fillRect(0, 0, canvasW, canvasH);
+
+                // 1. Малюємо рамку як фон
+                if (borderImg.naturalWidth) {
+                    const borderRatio = borderImg.width / borderImg.height;
+                    const canvasRatio = canvasW / canvasH;
+                    let dW, dH, dX, dY;
+
+                    if (borderRatio > canvasRatio) {
+                        dW = canvasW; dH = canvasW / borderRatio;
+                    } else {
+                        dH = canvasH; dW = canvasH * borderRatio;
+                    }
+                    dX = (canvasW - dW) / 2;
+                    dY = (canvasH - dH) / 2;
+
+                    ctx.drawImage(borderImg, dX, dY, dW, dH);
+                }
+
+                // 2. Параметри області для фото ПОВЕРХ рамки (між дужками)
+                const targetW = 270; 
+                const targetH = 320; 
+                const targetX = 578 - targetW / 2;
+                const targetY = 604 - targetH / 2; 
+                const borderRadius = 20; // Радіус скруглення кутів
+
+                const imgRatio = userImg.width / userImg.height;
+                const targetRatio = targetW / targetH;
+                let uDrawW, uDrawH, uDrawX, uDrawY;
+
+                if (imgRatio > targetRatio) {
+                    uDrawH = targetH;
+                    uDrawW = userImg.width * (targetH / userImg.height);
+                    uDrawX = targetX + (targetW - uDrawW) / 2;
+                    uDrawY = targetY;
+                } else {
+                    uDrawW = targetW;
+                    uDrawH = userImg.height * (targetW / userImg.width);
+                    uDrawX = targetX;
+                    uDrawY = targetY + (targetH - uDrawH) / 2;
+                }
+
+                ctx.save();
+                ctx.beginPath();
+                // Використовуємо roundRect для скруглення кутів маски
+                if (ctx.roundRect) {
+                    ctx.roundRect(targetX, targetY, targetW, targetH, borderRadius);
+                } else {
+                    // Fallback для старіших браузерів
+                    ctx.rect(targetX, targetY, targetW, targetH);
+                }
+                ctx.clip();
+                ctx.drawImage(userImg, uDrawX, uDrawY, uDrawW, uDrawH);
+                ctx.restore();
+
+                // 3. Стилізований текст "F2" у верхньому лівому куті
+                ctx.save();
+                ctx.font = "bold 240px Inter, sans-serif";
+                ctx.fillStyle = "white";
+                // Додаємо тінь для стилізації
+                ctx.shadowColor = "rgb(161, 98, 69, 0.9)"; // Темно-синя тінь
+                ctx.shadowBlur = 15;
+                ctx.shadowOffsetX = 8;
+                ctx.shadowOffsetY = 8;
+                ctx.fillText("F2", 60, 190);
+                ctx.restore();
+
+                // 4. Логотип PPC у нижньому куті
+                if (ppcLogoImg.naturalWidth) {
+                    const lRatio = ppcLogoImg.width / ppcLogoImg.height;
+                    const lWidth = 220;
+                    const lHeight = lWidth / lRatio;
+                    ctx.drawImage(ppcLogoImg, canvasW - lWidth - 30, canvasH - lHeight - 30, lWidth, lHeight);
+                }
+
+                const finalData = canvas.toDataURL('image/jpeg', 0.85);
+                finalImage.src = finalData;
+                uploadToAzure(finalData);
+            };
+
+            borderImg.onload = checkAllLoaded; borderImg.onerror = checkAllLoaded;
+            userImg.onload = checkAllLoaded;
+            ppcLogoImg.onload = checkAllLoaded; ppcLogoImg.onerror = checkAllLoaded;
+
+            borderImg.src = borderUrl;
+            userImg.src = userPhotoData;
+            ppcLogoImg.src = ppcLogoUrl;
+        }
+
+        async function uploadToAzure(dataUrl) {
+            const fileName = `it_student_${Date.now()}.jpg`;
+            const uploadUrl = `${AZURE_CONFIG.baseUrl}/${AZURE_CONFIG.container}/${fileName}?${AZURE_CONFIG.sasToken}`;
+            
+            try {
+                const res = await fetch(dataUrl);
+                const blob = await res.blob();
+
+                const response = await fetch(uploadUrl, {
+                    method: 'PUT',
+                    mode: 'cors',
+                    headers: {
+                        'x-ms-blob-type': 'BlockBlob',
+                        'x-ms-version': '2020-04-08',
+                        'Content-Type': 'image/jpeg'
+                    },
+                    body: blob
+                });
+
+                if (response.ok) {
+                    const finalUrl = `${AZURE_CONFIG.baseUrl}/${AZURE_CONFIG.container}/${fileName}?${AZURE_CONFIG.sasToken}`;
+                    qrCode.src = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(finalUrl)}`;
+                    
+                    document.getElementById('processing-loader').classList.add('hidden');
+                    document.getElementById('result-container').classList.remove('hidden');
+                    
+                    document.getElementById('btn-download').onclick = () => {
+                        const a = document.createElement('a');
+                        a.href = dataUrl;
+                        a.download = fileName;
+                        a.click();
+                    };
+                } else {
+                    throw new Error('Azure response not OK');
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Помилка завантаження у хмару.");
+                showView('home');
+            }
+        }
+
+        document.getElementById('btn-retake').onclick = () => showView('home');
+    </script>
+</body>
+</html>
